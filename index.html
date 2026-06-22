@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="ku" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SH CENTER - ئێس ئێچ سەنتەر</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: { 50: '#f5f3ff', 100: '#ede9fe', 500: '#8b5cf6', 600: '#7c3aed', 700: '#6d28d9', 800: '#5b21b6', 900: '#4c1d95' },
+                        darkBg: '#0f172a', darkCard: '#1e293b'
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Vazirmatn', sans-serif; background-color: #0f172a; color: #f8fafc; }
+    </style>
+    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+</head>
+<body class="min-h-screen bg-darkBg text-slate-100">
+
+    <div id="login-screen" class="fixed inset-0 z-50 flex items-center justify-center bg-[#0f172a] bg-opacity-95 backdrop-blur-lg">
+        <div class="w-full max-w-md p-8 mx-4 border border-white/10 rounded-2xl bg-white/5 shadow-2xl text-center">
+            <h2 class="text-2xl font-bold text-white mb-2">SH CENTER</h2>
+            <p class="text-gray-400 text-sm mb-6">سیستەمی بەڕێوەبردنی ناوخۆیی</p>
+            <div class="space-y-4 text-right">
+                <input type="password" id="login-passcode" placeholder="••••••" class="w-full px-4 py-3 bg-[#1e293b]/60 border border-white/10 rounded-xl text-center text-white text-xl focus:outline-none focus:border-brand-500">
+                <p id="login-error" class="text-red-400 text-xs text-center font-medium hidden">کۆدی چوونەژوورەوە هەڵەیە!</p>
+                <button onclick="checkPasscode()" class="w-full py-3 bg-brand-600 hover:bg-brand-700 text-white font-medium rounded-xl shadow-lg">چوونەژوورەوە</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="flex min-h-screen">
+        <aside class="w-72 bg-[#0b1329] border-l border-white/5 flex flex-col shrink-0">
+            <div class="p-6 border-b border-white/5">
+                <h1 class="font-bold text-lg text-white">SH CENTER</h1>
+            </div>
+            <nav class="flex-1 p-4 space-y-1 overflow-y-auto">
+                <button onclick="switchTab('dashboard')" class="w-full text-right px-4 py-3 rounded-xl hover:bg-white/5 text-sm block">داشبۆرد</button>
+                <button onclick="switchTab('sales')" class="w-full text-right px-4 py-3 rounded-xl hover:bg-white/5 text-sm block">فرۆشتنی مۆبایل و پارچە</button>
+                <button onclick="switchTab('accessories')" class="w-full text-right px-4 py-3 rounded-xl hover:bg-white/5 text-sm block">کۆگای ئێکسسوارات</button>
+                <button onclick="switchTab('repairs')" class="w-full text-right px-4 py-3 rounded-xl hover:bg-white/5 text-sm block">بەشی چاککردنەوە</button>
+                <button onclick="switchTab('printing')" class="w-full text-right px-4 py-3 rounded-xl hover:bg-white/5 text-sm block">فۆتۆکۆپی و چاپەمەنی</button>
+                <button onclick="switchTab('installments')" class="w-full text-right px-4 py-3 rounded-xl hover:bg-white/5 text-sm block">قیستەکان</button>
+                <button onclick="switchTab('expenses')" class="w-full text-right px-4 py-3 rounded-xl hover:bg-white/5 text-sm block">مەسروفات</button>
+                <button onclick="switchTab('debts')" class="w-full text-right px-4 py-3 rounded-xl hover:bg-white/5 text-sm block">قەرزەکان</button>
+            </nav>
+        </aside>
+
+        <main class="flex-1 flex flex-col bg-darkBg">
+            <header class="h-20 border-b border-white/5 px-8 flex items-center justify-between">
+                <h2 id="current-tab-title" class="text-xl font-bold text-white">داشبۆرد</h2>
+                <span class="text-sm font-bold text-slate-200">Shazyar Hemn</span>
+            </header>
+
+            <div class="flex-1 p-8 overflow-y-auto">
+                <div id="tab-dashboard" class="tab-content space-y-8">
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                        <div class="bg-darkCard border border-white/5 rounded-2xl p-6">
+                            <span class="text-xs text-slate-400">کۆی گشتی داهات</span>
+                            <h3 id="stat-sales" class="text-2xl font-bold text-white mt-2">0 IQD</h3>
+                        </div>
+                        <div class="bg-darkCard border border-white/5 rounded-2xl p-6">
+                            <span class="text-xs text-slate-400">ئامێری ناو چاککردنەوە</span>
+                            <h3 id="stat-repairs" class="text-2xl font-bold text-white mt-2">0 دانە</h3>
+                        </div>
+                        <div class="bg-darkCard border border-white/5 rounded-2xl p-6">
+                            <span class="text-xs text-slate-400">خەرجی ئەم مانگە</span>
+                            <h3 id="stat-expenses" class="text-2xl font-bold text-white mt-2">0 IQD</h3>
+                        </div>
+                        <div class="bg-darkCard border border-white/5 rounded-2xl p-6">
+                            <span class="text-xs text-slate-400">کۆی قەرزەکان</span>
+                            <h3 id="stat-debts" class="text-2xl font-bold text-white mt-2">0 IQD</h3>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="tab-sales" class="tab-content hidden space-y-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 text-right">
+                        <div class="bg-darkCard border border-white/5 rounded-2xl p-6">
+                            <h4 class="text-lg font-bold text-white mb-4">تۆماری فرۆشتن</h4>
+                            <form id="sales-form" onsubmit="handleFormSubmit(event, 'sales')" class="space-y-4">
+                                <input type="text" name="itemName" placeholder="ناوی بابەت" required class="w-full bg-[#0f172a] border border-white/10 rounded-xl px-4 py-3 text-slate-200">
+                                <input type="text" name="customerName" placeholder="ناوی کڕیار" required class="w-full bg-[#0f172a] border border-white/10 rounded-xl px-4 py-3 text-slate-200">
+                                <input type="number" name="price" placeholder="نرخ" required class="w-full bg-[#0f172a] border border-white/10 rounded-xl px-4 py-3 text-slate-200">
+                                <select name="paymentType" class="w-full bg-[#0f172a] border border-white/10 rounded-xl px-4 py-3 text-slate-200">
+                                    <option value="کاش">کاش</option>
+                                    <option value="قەرز">قەرز</option>
+                                </select>
+                                <button type="submit" class="w-full py-3 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-xl">تۆمارکردن</button>
+                            </form>
+                        </div>
+                        <div class="lg:col-span-2 bg-darkCard border border-white/5 rounded-2xl p-6">
+                            <table class="w-full text-sm text-slate-300">
+                                <thead><tr class="border-b border-white/5"><th class="pb-3 text-right">بابەت</th><th class="pb-3 text-right">کڕیار</th><th class="pb-3 text-right">نرخ</th></tr></thead>
+                                <tbody id="sales-table-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="tab-accessories" class="tab-content hidden space-y-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 text-right">
+                        <div class="bg-darkCard border border-white/5 rounded-2xl p-6">
+                            <h4 class="text-lg font-bold text-white mb-4">زیادکردن بۆ کۆگا</h4>
+                            <form id="accessories-form" onsubmit="handleFormSubmit(event, 'accessories')" class="space-y-4">
+                                <input type="text" name="name" placeholder="ناوی بابەت" required class="w-full bg-[#0f172a] border border-white/10 rounded-xl px-4 py-3 text-slate-200">
+                                <input type="number" name="quantity" placeholder="بڕ" required class="w-full bg-[#0f172a] border border-white/10 rounded-xl px-4 py-3 text-slate-200">
+                                <input type="number" name="cost" placeholder="تێچوو" required class="w-full bg-[#0f172a] border border-white/10 rounded-xl px-4 py-3 text-slate-200">
+                                <button type="submit" class="w-full py-3 bg-brand-600 text-white font-bold rounded-xl">پاشەکەوتکردن</button>
+                            </form>
+                        </div>
+                        <div class="lg:col-span-2 bg-darkCard border border-white/5 rounded-2xl p-6">
+                            <table class="w-full text-sm text-slate-300">
+                                <thead><tr class="border-b border-white/5"><th class="pb-3 text-right">ناو</th><th class="pb-3 text-right">بڕ</th><th class="pb-3 text-right">تێچوو</th></tr></thead>
+                                <tbody id="accessories-table-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="tab-repairs" class="tab-content hidden space-y-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 text-right">
+                        <div class="bg-darkCard border border-white/5 rounded-2xl p-6">
+                            <h4 class="text-lg font-bold text-white mb-4">وەرگرتنی ئامێر</h4>
+                            <form id="repairs-form" onsubmit="handleFormSubmit(event, 'repairs')" class="space-y-4">
+                                <input type="text" name="device" placeholder="ئامێر" required class="w-full bg-[#0f172a] border border-white/10 rounded-xl px-4 py-3 text-slate-200">
+                                <input type="text" name="customer" placeholder="ناوی خاوەن" required class="w-full bg-[#0f172a] border border-white/10 rounded-xl px-4 py-3 text-slate-200">
+                                <input type="number" name="cost" placeholder="نرخ" required class="w-full bg-[#0f172a] border border-white/10 rounded-xl px-4 py-3 text-slate-200">
+                                <input type="hidden" name="status" value="چاوەڕوانە">
+                                <button type="submit" class="w-full py-3 bg-brand-600 text-white font-bold rounded-xl">تۆمارکردن</button>
+                            </form>
+                        </div>
+                        <div class="lg:col-span-2 bg-darkCard border border-white/5 rounded-2xl p-6">
+                            <table class="w-full text-sm text-slate-300">
+                                <thead><tr class="border-b border-white/5"><th class="pb-3 text-right">ئامێر</th><th class="pb-3 text-right">خاوەن</th><th class="pb-3 text-right">نرخ</th></tr></thead>
+                                <tbody id="repairs-table-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="tab-printing" class="tab-content hidden space-y-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 text-right">
+                        <div class="bg-darkCard border border-white/5 rounded-2xl p-6">
+                            <h4 class="text-lg font-bold text-white mb-4">چاپەمەنی نوێ</h4>
+                            <form id="printing-form" onsubmit="handleFormSubmit(event, 'printing')" class="space-y-4">
+                                <input type="text" name="jobType" placeholder="جۆری چاپ" required class="w-full bg-[#0f172a] border border-white/10 rounded-xl px-4 py-3 text-slate-200">
+                                <input type="number" name="quantity" placeholder="ژمارە" required class="w-full bg-[#0f172a] border border-white/10 rounded-xl px-4 py-3 text-slate-200">
+                                <input type="number" name="totalPrice" placeholder="کۆی گشتی" required class="w-full bg-[#0f172a] border border-white/10 rounded-xl px-4 py-3 text-slate-200">
+                                <button type="submit" class="w-full py-3 bg-brand-600 text-white font-bold rounded-xl">تۆمارکردن</button>
+                            </form>
+                        </div>
+                        <div class="lg:col-span-2 bg-darkCard border border-white/5 rounded-2xl p-6">
+                            <table class="w-full text-sm text-slate-300">
+                                <thead><tr class="border-b border-white/5"><th class="pb-3 text-right">جۆری کار</th><th class="pb-3 text-right">ژمارە</th><th class="pb-3 text-right">کۆی گشتی</th></tr></thead>
+                                <tbody id="printing-table-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="tab-installments" class="tab-content hidden space-y-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 text-right">
+                        <div class="bg-darkCard border border-white/5 rounded-2xl p-6">
+                            <h4 class="text-lg font-bold text-white mb-4">تۆماری قیست</h4>
+                            <form id="installments-form" onsubmit="handleFormSubmit(event, 'installments')" class="space-y-4">
+                                <input type="text" name="customer" placeholder="ناوی کڕیار" required class="w-full bg-[#0f172a] border border-white/10 rounded-xl px-4 py-3 text-slate-200">
+                                <input type="text" name="item" placeholder="بابەت" required class="w-full bg-[#0f172a] border border-white/10 rounded-xl px-4 py-3 text-slate-200">
+                                <input type="number" name="total" placeholder="کۆی گشتی" required class="w-full bg-[#0f172a] border border-white/10 rounded-xl px-4 py-3 text-slate-200">
+                                <input type="number" name="remaining" placeholder="بڕی ماوە" required class="w-full bg-[#0f172a] border border-white/10 rounded-xl px-4 py-3 text-slate-200">
+                                <button type="submit" class="w-full py-3 bg-brand-600 text-white font-bold rounded-xl">تۆمارکردن</button>
+                            </form>
+                        </div>
+                        <div class="lg:col-span-2 bg-darkCard border border-white/5 rounded-2xl p-6">
+                            <table class="w-full text-sm text-slate-300">
+                                <thead><tr class="border-b border-white/5"><th class="pb-3 text-right">کڕیار</th><th class="pb-3 text-right">بابەت</th><th class="pb-3 text-right">ماوە</th></tr></thead>
+                                <tbody id="installments-table-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="tab-expenses" class="tab-content hidden space-y-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 text-right">
+                        <div class="bg-darkCard border border-white/5 rounded-2xl p-6">
+                            <h4 class="text-lg font-bold text-white mb-4">تۆماری خەرجی</h4>
+                            <form id="expenses-form" onsubmit="handleFormSubmit(event, 'expenses')" class="space-y-4">
+                                <input type="text" name="title" placeholder="بۆچی؟" required class="w-full bg-[#0f172a] border border-white/10 rounded-xl px-4 py-3 text-slate-200">
+                                <input type="number" name="amount" placeholder="بڕی پارە" required class="w-full bg-[#0f172a] border border-white/10 rounded-xl px-4 py-3 text-slate-200">
+                                <button type="submit" class="w-full py-3 bg-brand-600 text-white font-bold rounded-xl">تۆمارکردن</button>
+                            </form>
+                        </div>
+                        <div class="lg:col-span-2 bg-darkCard border border-white/5 rounded-2xl p-6">
+                            <table class="w-full text-sm text-slate-300">
+                                <thead><tr class="border-b border-white/5"><th class="pb-3 text-right">ناونیشان</th><th class="pb-3 text-right">بڕی خەرجی</th></tr></thead>
+                                <tbody id="expenses-table-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="tab-debts" class="tab-content hidden space-y-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 text-right">
+                        <div class="bg-darkCard border border-white/5 rounded-2xl p-6">
+                            <h4 class="text-lg font-bold text-white mb-4">تۆماری قەرز</h4>
+                            <form id="debts-form" onsubmit="handleFormSubmit(event, 'debts')" class="space-y-4">
+                                <input type="text" name="creditorName" placeholder="ناوی کەسەکە" required class="w-full bg-[#0f172a] border border-white/10 rounded-xl px-4 py-3 text-slate-200">
+                                <input type="number" name="amount" placeholder="بڕ" required class="w-full bg-[#0f172a] border border-white/10 rounded-xl px-4 py-3 text-slate-200">
+                                <select name="type" class="w-full bg-[#0f172a] border border-white/10 rounded-xl px-4 py-3 text-slate-200">
+                                    <option value="لەسەرمانە">لەسەرمانە</option>
+                                    <option value="لای خەڵکە">لای خەڵکە</option>
+                                </select>
+                                <button type="submit" class="w-full py-3 bg-brand-600 text-white font-bold rounded-xl">تۆمارکردن</button>
+                            </form>
+                        </div>
+                        <div class="lg:col-span-2 bg-darkCard border border-white/5 rounded-2xl p-6">
+                            <table class="w-full text-sm text-slate-300">
+                                <thead><tr class="border-b border-white/5"><th class="pb-3 text-right">ناو</th><th class="pb-3 text-right">بڕ</th><th class="pb-3 text-right">جۆر</th></tr></thead>
+                                <tbody id="debts-table-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const SUPABASE_URL = "https://awvaghxwhar1dympj5ow.supabase.co";
+        const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF3dmFnaHh3aGFyMWR5bXBqNW93Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDg5NTY4MDAsImV4cCI6MjA2NDUzMjgwMH0.5xSfZ7V861L_n89eW-G-WscuU9-Dq-G_OqK7qR7W_zQ";
+
+        const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        function checkPasscode() {
+            const inputCode = document.getElementById('login-passcode').value;
+            if (inputCode === "183262") {
+                document.getElementById('login-screen').style.display = 'none';
+                loadAllData();
+            } else {
+                document.getElementById('login-error').classList.remove('hidden');
+            }
+        }
+
+        let dbState = { sales: [], accessories: [], repairs: [], printing: [], installments: [], expenses: [], debts: [] };
+
+        async function loadAllData() {
+            try {
+                const [sales, accessories, repairs, printing, installments, expenses, debts] = await Promise.all([
+                    _supabase.from('sales').select('*'),
+                    _supabase.from('accessories').select('*'),
+                    _supabase.from('repairs').select('*'),
+                    _supabase.from('printing').select('*'),
+                    _supabase.from('installments').select('*'),
+                    _supabase.from('expenses').select('*'),
+                    _supabase.from('debts').select('*')
+                ]);
+
+                dbState.sales = sales.data || [];
+                dbState.accessories = accessories.data || [];
+                dbState.repairs = repairs.data || [];
+                dbState.printing = printing.data || [];
+                dbState.installments = installments.data || [];
+                dbState.expenses = expenses.data || [];
+                dbState.debts = debts.data || [];
+
+                refreshUI();
+            } catch (err) { alert("Error loading data: " + err.message); }
+        }
+
+        function refreshUI() {
+            renderDashboard(); renderSales(); renderAccessories(); renderRepairs(); renderPrinting(); renderInstallments(); renderExpenses(); renderDebts();
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+            document.getElementById(`current-tab-title`).innerText = document.querySelector(`button[onclick="switchTab('${tabId}')"]`).innerText;
+        }
+
+        async function handleFormSubmit(event, entityType) {
+            event.preventDefault();
+            const formData = new FormData(event.target);
+            const dataObj = {};
+            formData.forEach((value, key) => { dataObj[key] = value; });
+            
+            const { error } = await _supabase.from(entityType).insert([dataObj]);
+            if (!error) {
+                event.target.reset();
+                loadAllData();
+            } else { alert("سێرڤەر ڕێگری دەکات: " + error.message); }
+        }
+
+        function renderDashboard() {
+            document.getElementById('stat-sales').innerText = dbState.sales.reduce((acc, curr) => acc + Number(curr.price || 0), 0).toLocaleString() + ' IQD';
+            document.getElementById('stat-expenses').innerText = dbState.expenses.reduce((acc, curr) => acc + Number(curr.amount || 0), 0).toLocaleString() + ' IQD';
+            document.getElementById('stat-repairs').innerText = dbState.repairs.length + ' دانە';
+            document.getElementById('stat-debts').innerText = dbState.debts.reduce((acc, curr) => acc + Number(curr.amount || 0), 0).toLocaleString() + ' IQD';
+        }
+
+        function renderSales() {
+            document.getElementById('sales-table-body').innerHTML = dbState.sales.map(s => `<tr class="border-b border-white/5"><td class="py-3">${s.itemName}</td><td>${s.customerName}</td><td>${Number(s.price).toLocaleString()} IQD</td></tr>`).join('');
+        }
+        function renderAccessories() {
+            document.getElementById('accessories-table-body').innerHTML = dbState.accessories.map(a => `<tr class="border-b border-white/5"><td class="py-3">${a.name}</td><td>${a.quantity}</td><td>${Number(a.cost).toLocaleString()}</td></tr>`).join('');
+        }
+        function renderRepairs() {
+            document.getElementById('repairs-table-body').innerHTML = dbState.repairs.map(r => `<tr class="border-b border-white/5"><td class="py-3">${r.device}</td><td>${r.customer}</td><td>${Number(r.cost).toLocaleString()}</td></tr>`).join('');
+        }
+        function renderPrinting() {
+            document.getElementById('printing-table-body').innerHTML = dbState.printing.map(p => `<tr class="border-b border-white/5"><td class="py-3">${p.jobType}</td><td>${p.quantity}</td><td>${Number(p.totalPrice).toLocaleString()}</td></tr>`).join('');
+        }
+        function renderInstallments() {
+            document.getElementById('installments-table-body').innerHTML = dbState.installments.map(i => `<tr class="border-b border-white/5"><td class="py-3">${i.customer}</td><td>${i.item}</td><td>${Number(i.remaining).toLocaleString()}</td></tr>`).join('');
+        }
+        function renderExpenses() {
+            document.getElementById('expenses-table-body').innerHTML = dbState.expenses.map(e => `<tr class="border-b border-white/5"><td class="py-3">${e.title}</td><td>${Number(e.amount).toLocaleString()}</td></tr>`).join('');
+        }
+        function renderDebts() {
+            document.getElementById('debts-table-body').innerHTML = dbState.debts.map(d => `<tr class="border-b border-white/5"><td class="py-3">${d.creditorName}</td><td>${Number(d.amount).toLocaleString()}</td><td>${d.type}</td></tr>`).join('');
+        }
+    </script>
+</body>
+</html>
